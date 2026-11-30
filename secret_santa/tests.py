@@ -156,6 +156,48 @@ class SecretSantaTests(TestCase):
         self.assertRedirects(response, reverse("authentication:dashboard"), fetch_redirect_response=False)
         self.assertFalse(self.exchange.entries.filter(santee__isnull=False).exists())
 
+    def test_admin_roster_filters_registrations_without_exposing_wishes(self):
+        other_exchange = ExchangeSession.objects.create(
+            title="Winter Convoy", closes_at=self.exchange.closes_at,
+        )
+        for pilot, exchange in (
+            (self.first, self.exchange), (self.second, self.exchange), (self.third, other_exchange),
+        ):
+            character = pilot.profile.main_character
+            Entry.objects.create(
+                user=pilot, session=exchange, character_id=character.character_id,
+                character_name=character.character_name, wish="A private Navy Comet wish",
+            )
+        Entry.objects.create(session=self.exchange, character_id=222222, character_name="Former Pilot")
+
+        roster_url = reverse("admin:secret_santa_entry_changelist")
+        viewer = get_user_model().objects.create_user(username="roster-viewer", is_staff=True)
+        self.client.force_login(viewer)
+        self.assertEqual(self.client.get(roster_url).status_code, 403)
+        viewer.user_permissions.add(Permission.objects.get(content_type__app_label="secret_santa", codename="view_entry"))
+
+        roster = self.client.get(roster_url, {"session__id__exact": self.exchange.pk})
+        self.assertContains(roster, "Pilot-One")
+        self.assertContains(roster, "Pilot-Two")
+        self.assertNotContains(roster, "Pilot-Three")
+        self.assertNotContains(roster, "Former Pilot")
+        self.assertNotContains(roster, "A private Navy Comet wish")
+        self.assertEqual(roster.context["cl"].result_count, 2)
+        self.assertEqual(self.client.get(roster_url, {"wish__icontains": "Comet"}).status_code, 400)
+        self.assertEqual(self.client.get(roster_url, {"santee__isnull": True}).status_code, 400)
+
+        entry = self.exchange.entries.get(user=self.first)
+        detail_url = reverse("admin:secret_santa_entry_change", args=[entry.pk])
+        detail = self.client.get(detail_url)
+        self.assertContains(detail, "Pilot-One")
+        self.assertNotContains(detail, "A private Navy Comet wish")
+
+        admin = get_user_model().objects.create_superuser(username="roster-admin")
+        self.client.force_login(admin)
+        self.assertEqual(self.client.post(detail_url, {"wish": "Changed"}).status_code, 403)
+        entry.refresh_from_db()
+        self.assertEqual(entry.wish, "A private Navy Comet wish")
+
 
 @skipUnless(apps.is_installed("aadiscordmultiverse"), "Discord Multiverse is optional")
 @override_settings(DISCORD_BOT_TOKEN="test-token", SITE_URL="https://auth.example.test/")

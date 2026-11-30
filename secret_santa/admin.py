@@ -12,7 +12,44 @@ from solo.admin import SingletonModelAdmin
 from allianceauth.impersonate.utils import is_impersonating
 
 from .discord import send_test_dm
-from .models import DiscordSettings
+from .models import DiscordSettings, Entry
+
+
+@admin.register(Entry)
+class RegistrationAdmin(admin.ModelAdmin):
+    fields = ("character_name", "session")
+    readonly_fields = fields
+    list_display = fields
+    list_display_links = None
+    list_filter = ("session",)
+    search_fields = ("character_name",)
+    ordering = ("-session__closes_at", "character_name", "pk")
+    actions = None
+
+    def changelist_view(self, request, extra_context=None):
+        context = {**(extra_context or {}), "title": "Registered pilots"}
+        return super().changelist_view(request, extra_context=context)
+
+    def get_queryset(self, request):
+        return (
+            super().get_queryset(request)
+            .filter(user__isnull=False)
+            .select_related("session")
+            .only("character_name", "session__title")
+        )
+
+    def lookup_allowed(self, lookup, value, request=None):
+        # Django admin can otherwise filter on fields that the roster does not display.
+        return lookup == "session__id__exact"
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
 
 
 class DiscordSettingsForm(forms.ModelForm):

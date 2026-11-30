@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "aa-secret-santa"
-version = "0.2.3"
+version = "0.2.4"
 description = "A New Eden Secret Santa gift exchange for Alliance Auth"
 readme = "README.md"
 requires-python = ">=3.10,<3.15"

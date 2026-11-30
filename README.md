@@ -9,7 +9,7 @@ After the deadline, each participant can open **My Secret Santee** to see their 
 Install directly from GitHub in the same Python environment as Alliance Auth. On containerized installs, include the package in your custom Auth image so the web service, worker, and scheduler all have it.
 
 ```sh
-python -m pip install "aa-secret-santa[discord] @ git+https://github.com/Redone0001/aa-secret-santa.git@v0.2.3"
+python -m pip install "aa-secret-santa[discord] @ git+https://github.com/Redone0001/aa-secret-santa.git@v0.2.4"
 ```
 
 For an install without Discord Multiverse, omit `[discord]` from the package name in the command. Add the app and its Celery schedule to your Alliance Auth `local.py`.
@@ -50,7 +50,7 @@ Run these commands in your existing Alliance Auth environment and project direct
 
 ```sh
 python -m pip install --upgrade --no-deps \
-  "aa-secret-santa @ git+https://github.com/Redone0001/aa-secret-santa.git@v0.2.3"
+  "aa-secret-santa @ git+https://github.com/Redone0001/aa-secret-santa.git@v0.2.4"
 python manage.py migrate secret_santa
 python manage.py collectstatic --noinput
 ```
@@ -60,6 +60,8 @@ Run the migration with your current `local.py` so it can import an existing `SEC
 ## Permissions
 
 In the Alliance Auth admin, grant `secret_santa.basic_access` to the groups or states allowed to participate. Grant `secret_santa.manage_sessions` to managers. The manager permission also grants participant access. Users need a main EVE character configured in Auth.
+
+Open **Django admin → Secret Santa → Registrations** to see the signup roster. Filter by session for its signup count or search by character name. Grant `secret_santa.view_entry` to staff who need roster access. Wish notes are private to the signed-up pilot and their assigned gift giver.
 
 Open **Secret Santa** from the Auth sidebar. Managers can select **Create exchange** to open signups. Participants can select **Join exchange** on an open exchange or **My Secret Santee** to view their own assignments.
 

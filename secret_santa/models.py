@@ -45,11 +45,15 @@ class Entry(models.Model):
     )
 
     class Meta:
-        default_permissions = ()
+        default_permissions = ("view",)
+        verbose_name = "registration"
         constraints = [
             models.UniqueConstraint(fields=["session", "user"], name="santa_unique_user"),
             models.UniqueConstraint(fields=["session", "character_id"], name="santa_unique_character"),
         ]
+
+    def __str__(self):
+        return self.character_name
 
 
 class DiscordSettings(SingletonModel):
