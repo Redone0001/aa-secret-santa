@@ -14,8 +14,8 @@ from requests import Response
 
 from allianceauth.eveonline.models import EveCharacter
 
-from .discord import BACKOFF_KEY
-from .models import DiscordNotification, Entry, ExchangeSession
+from .discord import BACKOFF_KEY, configured_guild_id
+from .models import DiscordNotification, DiscordSettings, Entry, ExchangeSession
 from .permissions import ACCESS, MANAGE
 from .tasks import finalize_due_sessions, send_discord_notification
 
@@ -157,7 +157,7 @@ class SecretSantaTests(TestCase):
 
 
 @skipUnless(apps.is_installed("aadiscordmultiverse"), "Discord Multiverse is optional")
-@override_settings(SECRET_SANTA_DISCORD_GUILD_ID=55, DISCORD_BOT_TOKEN="test-token", SITE_URL="https://auth.example.test/")
+@override_settings(DISCORD_BOT_TOKEN="test-token", SITE_URL="https://auth.example.test/")
 class SecretSantaDiscordTests(TestCase):
     @classmethod
     def setUpTestData(cls):
@@ -172,7 +172,13 @@ class SecretSantaDiscordTests(TestCase):
                 character_name=user.profile.main_character.character_name, wish=wish,
             )
         guild_model = apps.get_model("aadiscordmultiverse", "DiscordManagedServer")
-        guild_model.objects.bulk_create([guild_model(guild_id=55), guild_model(guild_id=66)])
+        guild_model.objects.bulk_create([
+            guild_model(guild_id=55, server_name="North Fleet"),
+            guild_model(guild_id=66, server_name="South Fleet"),
+        ])
+        DiscordSettings.objects.update_or_create(
+            pk=DiscordSettings.singleton_instance_id, defaults={"guild_id": 55},
+        )
 
     def setUp(self):
         cache.delete(BACKOFF_KEY)
@@ -189,6 +195,30 @@ class SecretSantaDiscordTests(TestCase):
         response.status_code = status
         response._content = json.dumps(payload).encode()
         return response
+
+    def test_admin_selects_a_managed_server_and_can_disable_dms(self):
+        url = reverse("admin:secret_santa_discordsettings_change", args=[DiscordSettings.singleton_instance_id])
+        staff = get_user_model().objects.create_user(username="staff", is_staff=True)
+        self.client.force_login(staff)
+        self.assertEqual(self.client.post(url, {"guild_id": "66"}).status_code, 403)
+
+        admin = get_user_model().objects.create_superuser(username="santa-admin")
+        self.client.force_login(admin)
+        self.assertContains(self.client.get(url), "South Fleet (66)")
+        self.assertContains(self.client.post(url, {"guild_id": "99"}), "Select a valid choice")
+        self.assertEqual(configured_guild_id(), 55)
+
+        with self.settings(SECRET_SANTA_DISCORD_GUILD_ID=55):
+            self.assertEqual(self.client.post(url, {"guild_id": "66"}).status_code, 302)
+            self.assertEqual(configured_guild_id(), 66)
+            self.assertEqual(self.client.post(url, {"guild_id": ""}).status_code, 302)
+            self.assertIsNone(configured_guild_id())
+
+        with patch("secret_santa.services.timezone.now", return_value=self.exchange.closes_at):
+            finalize_due_sessions()
+        self.assertFalse(DiscordNotification.objects.exists())
+        self.exchange.refresh_from_db()
+        self.assertEqual(self.exchange.draw_status, ExchangeSession.DrawStatus.MATCHED)
 
     def test_deadline_dispatch_uses_the_selected_guild_and_sends_each_name_once(self):
         self.link(self.first, 101)

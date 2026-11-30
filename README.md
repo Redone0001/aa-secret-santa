@@ -9,7 +9,7 @@ After the deadline, each participant can open **My Secret Santee** to see their 
 Install directly from GitHub in the same Python environment as Alliance Auth. On containerized installs, include the package in your custom Auth image so the web service, worker, and scheduler all have it.
 
 ```sh
-python -m pip install "aa-secret-santa[discord] @ https://github.com/Redone0001/aa-secret-santa/archive/refs/tags/v0.2.1.zip"
+python -m pip install "aa-secret-santa[discord] @ git+https://github.com/Redone0001/aa-secret-santa.git@v0.2.2"
 ```
 
 For an install without Discord Multiverse, omit `[discord]` from the package name in the command. Add the app and its Celery schedule to your Alliance Auth `local.py`.
@@ -27,16 +27,6 @@ CELERYBEAT_SCHEDULE["secret_santa_finalize_due_sessions"] = {
 
 The scheduled task finalizes exchanges in the background. Opening **My Secret Santee** after the deadline also finalizes any pending draws for that pilot’s exchanges, so their assignments are available between scheduled runs.
 
-### Discord Multiverse notifications
-
-Set up Discord Multiverse with `aadiscordmultiverse` in `INSTALLED_APPS`, a configured `DISCORD_BOT_TOKEN`, and a Discord server managed by Multiverse. Add the server’s guild ID to the same `local.py`. [Discord Multiverse setup](https://github.com/Solar-Helix-Independent-Transport/allianceauth-discord-multiverse)
-
-```python
-SECRET_SANTA_DISCORD_GUILD_ID = 123456789012345678  # Replace with your guild ID.
-```
-
-The Celery schedule above queues DMs after the draw. The Multiverse bot sends each participant with a linked account on that server their recipient’s character name and a link to **My Secret Santee**, where they can read the wish. Pilots with closed DMs or without a linked account can still see their assignment in Auth. The worker retries temporary Discord errors and respects Discord rate limits.
-
 ### Apply the setup
 
 From your Alliance Auth project directory, run the migration and collect static assets. Restart the Auth web service, Celery workers, and Celery beat to load the plugin and its schedule.
@@ -45,6 +35,25 @@ From your Alliance Auth project directory, run the migration and collect static 
 python manage.py migrate
 python manage.py collectstatic --noinput
 ```
+
+### Discord Multiverse notifications
+
+Set up Discord Multiverse with `aadiscordmultiverse` in `INSTALLED_APPS`, a configured `DISCORD_BOT_TOKEN`, and a Discord server managed by Multiverse. After migrating, open **Django admin → Secret Santa → Discord settings**, choose the server, and save. Select **Disabled** to turn off assignment DMs. [Discord Multiverse setup](https://github.com/Solar-Helix-Independent-Transport/allianceauth-discord-multiverse)
+
+The Celery schedule above queues DMs after the draw. The Multiverse bot sends each participant with a linked account on that server their recipient’s character name and a link to **My Secret Santee**, where they can read the wish. Pilots with closed DMs or without a linked account can still see their assignment in Auth. The worker retries temporary Discord errors and respects Discord rate limits.
+
+## Upgrade
+
+Run these commands in your existing Alliance Auth environment and project directory.
+
+```sh
+python -m pip install --upgrade --no-deps \
+  "aa-secret-santa @ git+https://github.com/Redone0001/aa-secret-santa.git@v0.2.2"
+python manage.py migrate secret_santa
+python manage.py collectstatic --noinput
+```
+
+Run the migration with your current `local.py` so it can import an existing `SECRET_SANTA_DISCORD_GUILD_ID`. After the migration, remove that line and manage the server in Django admin. Restart the Auth web service, Celery workers, and Celery beat after upgrading.
 
 ## Permissions
 

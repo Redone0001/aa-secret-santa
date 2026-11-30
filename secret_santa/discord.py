@@ -13,7 +13,7 @@ from django.utils import timezone
 
 from allianceauth.services.hooks import get_extension_logger
 
-from .models import DiscordNotification, Entry
+from .models import DiscordNotification, DiscordSettings, Entry
 from .permissions import can_access
 
 logger = get_extension_logger(__name__)
@@ -24,14 +24,14 @@ MAX_ATTEMPTS = 5
 
 
 def configured_guild_id():
-    value = getattr(settings, "SECRET_SANTA_DISCORD_GUILD_ID", None)
-    if not value or not apps.is_installed("aadiscordmultiverse") or not getattr(settings, "DISCORD_BOT_TOKEN", ""):
+    if not apps.is_installed("aadiscordmultiverse") or not getattr(settings, "DISCORD_BOT_TOKEN", ""):
         return None
-    try:
-        guild_id = int(value)
-    except (TypeError, ValueError):
-        return None
-    return guild_id if 0 < guild_id < 2**63 else None
+    guild_id = DiscordSettings.objects.filter(pk=DiscordSettings.singleton_instance_id).values_list("guild_id", flat=True).first()
+    if guild_id:
+        guilds = apps.get_model("aadiscordmultiverse", "DiscordManagedServer")
+        if guilds.objects.filter(pk=guild_id).exists():
+            return guild_id
+    return None
 
 
 def queue_discord_notifications(entries):

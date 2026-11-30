@@ -1,6 +1,7 @@
 from django.conf import settings
 from django.db import models
 from django.utils import timezone
+from solo.models import SingletonModel
 
 
 class ExchangeSession(models.Model):
@@ -49,6 +50,17 @@ class Entry(models.Model):
             models.UniqueConstraint(fields=["session", "user"], name="santa_unique_user"),
             models.UniqueConstraint(fields=["session", "character_id"], name="santa_unique_character"),
         ]
+
+
+class DiscordSettings(SingletonModel):
+    guild_id = models.PositiveBigIntegerField(null=True, blank=True)
+
+    class Meta:
+        default_permissions = ("change", "view")
+        verbose_name = "Discord settings"
+
+    def __str__(self):
+        return "Secret Santa Discord settings"
 
 
 class DiscordNotification(models.Model):
