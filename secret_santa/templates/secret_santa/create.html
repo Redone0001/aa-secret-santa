@@ -1,0 +1,18 @@
+{% extends "secret_santa/base.html" %}
+
+{% block page_title %}Create exchange | Secret Santa{% endblock %}
+{% block hero_title %}Create exchange{% endblock %}
+{% block hero_description %}Open a Christmas gift exchange for your alliance.{% endblock %}
+
+{% block santa_content %}
+    <div class="ss-section">
+        <form class="ss-card ss-form" method="post">
+            {% csrf_token %}
+            {% include "secret_santa/_fields.html" with form=form only %}
+            <div class="ss-form-actions">
+                <button class="ss-button ss-button-primary" type="submit">Create exchange</button>
+                <a class="ss-button ss-button-secondary" href="{% url 'secret_santa:index' %}">Cancel</a>
+            </div>
+        </form>
+    </div>
+{% endblock %}

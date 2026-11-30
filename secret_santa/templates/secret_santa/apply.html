@@ -1,0 +1,41 @@
+{% extends "secret_santa/base.html" %}
+
+{% block page_title %}{% if entry %}Edit my wish{% else %}Join exchange{% endif %} | Secret Santa{% endblock %}
+{% block hero_title %}{% if entry %}Edit my wish{% else %}Join exchange{% endif %}{% endblock %}
+{% block hero_description %}{{ session.title }}{% endblock %}
+
+{% block santa_content %}
+    <div class="ss-section">
+        <section class="ss-card ss-form" aria-label="Exchange application" data-ss-countdown>
+            <div class="ss-form-intro">
+                {% if character %}
+                    <p><i class="fas fa-user-astronaut" aria-hidden="true"></i> Flying as <strong>{{ character.character_name }}</strong></p>
+                {% endif %}
+                <p class="ss-date">
+                    <i class="fas fa-calendar-alt" aria-hidden="true"></i> Signups close
+                    {% include "secret_santa/_deadline.html" with closes_at=session.closes_at countdown=True only %}
+                </p>
+                <p class="ss-countdown" data-ss-remaining hidden></p>
+                {% if session.details %}<p class="ss-muted ss-note">{{ session.details }}</p>{% endif %}
+            </div>
+            {% if character %}
+                <form method="post">
+                    {% csrf_token %}
+                    {% include "secret_santa/_fields.html" with form=form only %}
+                    {% if discord_dm_enabled %}
+                        <p class="ss-help">After the draw, the alliance bot will DM your recipient’s name to your linked Discord account.</p>
+                    {% endif %}
+                    <div class="ss-form-actions">
+                        <button class="ss-button ss-button-primary" type="submit">
+                            {% if entry %}Save wish{% else %}Join exchange{% endif %}
+                        </button>
+                        <a class="ss-button ss-button-secondary" href="{% url 'secret_santa:index' %}">Cancel</a>
+                    </div>
+                </form>
+            {% else %}
+                <p class="ss-muted">Set a main EVE character in Alliance Auth before joining this exchange.</p>
+                <a class="ss-button ss-button-secondary" href="{% url 'secret_santa:index' %}">Back to exchanges</a>
+            {% endif %}
+        </section>
+    </div>
+{% endblock %}

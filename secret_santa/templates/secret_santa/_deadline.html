@@ -1,0 +1,4 @@
+{% load tz %}
+{% timezone "UTC" %}
+    <time datetime="{{ closes_at|date:'c' }}"{% if countdown %} data-ss-deadline{% endif %}>{{ closes_at|date:"j M Y, H:i" }} UTC</time>
+{% endtimezone %}

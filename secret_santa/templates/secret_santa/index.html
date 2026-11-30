@@ -1,0 +1,57 @@
+{% extends "secret_santa/base.html" %}
+
+{% block santa_content %}
+    <section class="ss-section" aria-labelledby="ss-exchanges">
+        <h2 class="ss-section-title" id="ss-exchanges">Gift exchanges</h2>
+        <div class="ss-grid">
+            {% for session in page %}
+                {% with open=session.is_open %}
+                <article class="ss-card ss-exchange"{% if open %} data-ss-countdown data-ss-refresh{% endif %}>
+                    {% if open %}
+                        <div class="ss-status ss-status-open">Signups open</div>
+                    {% elif session.draw_status == 'matched' %}
+                        <div class="ss-status ss-status-ready">Draw complete</div>
+                    {% else %}
+                        <div class="ss-status">Signups closed</div>
+                    {% endif %}
+
+                    <h3>{{ session.title }}</h3>
+                    {% if session.details %}<p class="ss-muted">{{ session.details|truncatechars:200 }}</p>{% endif %}
+
+                    <div class="ss-exchange-footer">
+                        <p class="ss-date">
+                            <i class="fas fa-calendar-alt" aria-hidden="true"></i>
+                            {% if open %}Closes{% else %}Closed{% endif %}
+                            {% include "secret_santa/_deadline.html" with closes_at=session.closes_at countdown=open only %}
+                        </p>
+                        <p class="ss-countdown" data-ss-remaining hidden></p>
+                        {% if open %}
+                            <a class="ss-button {% if session.entered %}ss-button-secondary{% else %}ss-button-primary{% endif %}"
+                               href="{% url 'secret_santa:apply' session.pk %}">
+                                {% if session.entered %}Edit my wish{% else %}Join exchange{% endif %}
+                                <i class="fas fa-arrow-right" aria-hidden="true"></i>
+                            </a>
+                        {% elif session.entered %}
+                            <a class="ss-button ss-button-secondary" href="{% url 'secret_santa:my_santee' %}">My Secret Santee</a>
+                        {% endif %}
+                    </div>
+                </article>
+                {% endwith %}
+            {% empty %}
+                <div class="ss-card ss-empty">
+                    <i class="fas fa-snowflake" aria-hidden="true"></i>
+                    <h3>No exchanges yet</h3>
+                    <p class="ss-muted">New Secret Santa exchanges will appear here.</p>
+                </div>
+            {% endfor %}
+        </div>
+
+        {% if page.has_other_pages %}
+            <nav class="ss-pagination" aria-label="Exchange pages">
+                {% if page.has_previous %}<a class="ss-button ss-button-secondary" href="?page={{ page.previous_page_number }}">Previous</a>{% endif %}
+                <span>Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+                {% if page.has_next %}<a class="ss-button ss-button-secondary" href="?page={{ page.next_page_number }}">Next</a>{% endif %}
+            </nav>
+        {% endif %}
+    </section>
+{% endblock %}

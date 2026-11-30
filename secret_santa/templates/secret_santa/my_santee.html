@@ -1,0 +1,65 @@
+{% extends "secret_santa/base.html" %}
+
+{% block page_title %}My Secret Santee | Secret Santa{% endblock %}
+{% block hero_title %}My Secret Santee{% endblock %}
+{% block hero_description %}See who you’re gifting to once signups close.{% endblock %}
+
+{% block santa_content %}
+    <section class="ss-section ss-grid" aria-label="My assignments">
+        {% for entry in entries %}
+            <article class="ss-card ss-assignment"{% if entry.session.draw_status == 'pending' %} data-ss-countdown data-ss-refresh{% endif %}>
+                {% if entry.session.draw_status == 'pending' %}
+                    <div class="ss-status"><i class="fas fa-lock" aria-hidden="true"></i> Awaiting draw</div>
+                {% elif entry.session.draw_status == 'matched' and entry.santee %}
+                    <div class="ss-status ss-status-ready"><i class="fas fa-gift" aria-hidden="true"></i> Assignment ready</div>
+                {% else %}
+                    <div class="ss-status">Signups closed</div>
+                {% endif %}
+
+                <h2>{{ entry.session.title }}</h2>
+                {% if entry.session.draw_status == 'pending' %}
+                    <p class="ss-date">
+                        <i class="fas fa-calendar-alt" aria-hidden="true"></i> Draw opens
+                        {% include "secret_santa/_deadline.html" with closes_at=entry.session.closes_at countdown=True only %}
+                    </p>
+                    <p class="ss-countdown" data-ss-remaining hidden></p>
+                    <a class="ss-button ss-button-secondary" href="{% url 'secret_santa:apply' entry.session_id %}">Edit my wish</a>
+                {% elif entry.session.draw_status == 'too_few' %}
+                    <p class="ss-muted">This exchange needed at least two pilots to draw names.</p>
+                {% elif entry.session.draw_status == 'matched' and entry.santee %}
+                    <div class="ss-recipient">
+                        <img src="https://images.evetech.net/characters/{{ entry.santee.character_id }}/portrait?size=128"
+                             referrerpolicy="no-referrer" width="80" height="80" alt="">
+                        <div>
+                            <p class="ss-muted">You’re gifting to</p>
+                            <h3>{{ entry.santee.character_name }}</h3>
+                        </div>
+                    </div>
+                    <div class="ss-wish">
+                        <h4>Gift wish</h4>
+                        {% if entry.santee.wish %}
+                            <p class="ss-note">{{ entry.santee.wish }}</p>
+                        {% else %}
+                            <p class="ss-muted">Your santee left the choice to you.</p>
+                        {% endif %}
+                    </div>
+                    {% if entry.session.details %}
+                        <details class="ss-rules">
+                            <summary>Exchange details</summary>
+                            <p class="ss-note ss-muted">{{ entry.session.details }}</p>
+                        </details>
+                    {% endif %}
+                {% else %}
+                    <p class="ss-muted">Your assignment is unavailable.</p>
+                {% endif %}
+            </article>
+        {% empty %}
+            <div class="ss-card ss-empty">
+                <i class="fas fa-gift" aria-hidden="true"></i>
+                <h2>No exchanges joined</h2>
+                <p class="ss-muted">Join an exchange to get a Secret Santee when signups close.</p>
+                <a class="ss-button ss-button-primary" href="{% url 'secret_santa:index' %}">Browse exchanges</a>
+            </div>
+        {% endfor %}
+    </section>
+{% endblock %}

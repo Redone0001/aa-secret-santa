@@ -1,0 +1,50 @@
+{% extends "allianceauth/base-bs5.html" %}
+{% load static %}
+
+{% block page_title %}Secret Santa{% endblock %}
+
+{% block extra_css %}
+    {{ block.super }}
+    <link rel="stylesheet" href="{% static 'secret_santa/secret-santa.css' %}">
+{% endblock %}
+
+{% block extra_javascript %}
+    {{ block.super }}
+    <script src="{% static 'secret_santa/countdown.js' %}" defer></script>
+{% endblock %}
+
+{% block content %}
+    {% now "c" as server_time %}
+    {% with page_name=request.resolver_match.url_name %}
+        <div class="ss-app" data-ss-clock="{{ server_time }}">
+            <header class="ss-hero{% if page_name != 'index' %} ss-hero-compact{% endif %}">
+                <img class="ss-hero-ship" src="https://images.evetech.net/types/33820/render?size=1024"
+                     width="1024" height="1024" alt="" referrerpolicy="no-referrer">
+                <div class="ss-hero-copy">
+                    <h1>{% block hero_title %}<span>New Eden</span> Secret Santa{% endblock %}</h1>
+                    <p>{% block hero_description %}Exchange in-game gifts with your alliance this Christmas.{% endblock %}</p>
+                </div>
+                <small class="ss-hero-credit">Barghest render © CCP Games</small>
+            </header>
+
+            <nav class="ss-nav" aria-label="Secret Santa">
+                <a href="{% url 'secret_santa:index' %}" class="ss-nav-link"
+                   {% if page_name == 'index' %}aria-current="page"{% endif %}>
+                    <i class="fas fa-snowflake" aria-hidden="true"></i> Exchanges
+                </a>
+                <a href="{% url 'secret_santa:my_santee' %}" class="ss-nav-link"
+                   {% if page_name == 'my_santee' %}aria-current="page"{% endif %}>
+                    <i class="fas fa-gift" aria-hidden="true"></i> My Secret Santee
+                </a>
+                {% if perms.secret_santa.manage_sessions %}
+                    <a href="{% url 'secret_santa:create_session' %}" class="ss-button ss-button-primary ss-nav-create"
+                       {% if page_name == 'create_session' %}aria-current="page"{% endif %}>
+                        <i class="fas fa-plus" aria-hidden="true"></i> Create exchange
+                    </a>
+                {% endif %}
+            </nav>
+
+            {% block santa_content %}{% endblock %}
+        </div>
+    {% endwith %}
+{% endblock %}
