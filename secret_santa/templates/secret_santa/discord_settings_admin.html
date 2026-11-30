@@ -1,0 +1,14 @@
+{% extends "admin/solo/change_form.html" %}
+
+{% block content %}
+    {{ block.super }}
+    {% if has_change_permission and show_test_dm %}
+        <form method="post" action="{% url 'admin:secret_santa_discordsettings_test_dm' %}">
+            {% csrf_token %}
+            <div class="submit-row">
+                <input type="submit" value="Send test DM" aria-describedby="secret-santa-test-dm-help">
+                <p id="secret-santa-test-dm-help">Uses the saved server and your linked Discord account.</p>
+            </div>
+        </form>
+    {% endif %}
+{% endblock %}

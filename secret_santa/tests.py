@@ -4,6 +4,7 @@ from unittest import skipUnless
 from unittest.mock import patch
 
 from django.apps import apps
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Permission
 from django.core.cache import cache
@@ -161,6 +162,7 @@ class SecretSantaTests(TestCase):
 class SecretSantaDiscordTests(TestCase):
     @classmethod
     def setUpTestData(cls):
+        cls.admin = get_user_model().objects.create_superuser(username="santa-admin")
         cls.first = SecretSantaTests.pilot("pilot-one", 100002, ACCESS)
         cls.second = SecretSantaTests.pilot("pilot-two", 100003, ACCESS)
         cls.exchange = ExchangeSession.objects.create(
@@ -202,8 +204,7 @@ class SecretSantaDiscordTests(TestCase):
         self.client.force_login(staff)
         self.assertEqual(self.client.post(url, {"guild_id": "66"}).status_code, 403)
 
-        admin = get_user_model().objects.create_superuser(username="santa-admin")
-        self.client.force_login(admin)
+        self.client.force_login(self.admin)
         self.assertContains(self.client.get(url), "South Fleet (66)")
         self.assertContains(self.client.post(url, {"guild_id": "99"}), "Select a valid choice")
         self.assertEqual(configured_guild_id(), 55)
@@ -219,6 +220,72 @@ class SecretSantaDiscordTests(TestCase):
         self.assertFalse(DiscordNotification.objects.exists())
         self.exchange.refresh_from_db()
         self.assertEqual(self.exchange.draw_status, ExchangeSession.DrawStatus.MATCHED)
+
+    def test_test_dm_uses_the_saved_server_and_current_admin(self):
+        self.link(self.admin, 101)
+        self.link(self.admin, 303, guild_id=66)
+        self.link(self.first, 202)
+        settings_url = reverse("admin:secret_santa_discordsettings_change", args=[DiscordSettings.singleton_instance_id])
+        test_url = reverse("admin:secret_santa_discordsettings_test_dm")
+        client = Client(enforce_csrf_checks=True)
+        client.force_login(self.admin)
+        page = client.get(settings_url)
+        self.assertContains(page, "Send test DM")
+        self.assertContains(page, f'action="{test_url}"')
+        token = client.cookies[settings.CSRF_COOKIE_NAME].value
+
+        channel = self.response({"id": "9101", "type": 1, "recipients": [{"id": "101"}]})
+        with patch("secret_santa.discord.requests.post", side_effect=[channel, self.response({"id": "345"})]) as post:
+            self.assertEqual(client.get(test_url).status_code, 405)
+            self.assertEqual(client.post(test_url).status_code, 403)
+            post.assert_not_called()
+            result = client.post(test_url, {
+                "csrfmiddlewaretoken": token, "guild_id": "66", "recipient_id": "202",
+            }, follow=True)
+
+        self.assertContains(result, "Test DM sent to your linked Discord account.")
+        self.assertEqual(post.call_count, 2)
+        channel_request, message_request = post.call_args_list
+        self.assertEqual(channel_request.kwargs["json"], {"recipient_id": "101"})
+        self.assertEqual(message_request.args[0], "https://discord.com/api/v10/channels/9101/messages")
+        self.assertIn("Secret Santa test DM", message_request.kwargs["json"]["content"])
+        self.assertNotIn(self.exchange.title, message_request.kwargs["json"]["content"])
+        self.assertFalse(DiscordNotification.objects.exists())
+        self.assertFalse(self.exchange.entries.filter(santee__isnull=False).exists())
+
+    def test_test_dm_requires_change_permission_and_the_admins_own_session(self):
+        staff = get_user_model().objects.create_user(username="view-staff", is_staff=True)
+        staff.user_permissions.add(Permission.objects.get(
+            content_type__app_label="secret_santa", codename="view_discordsettings",
+        ))
+        settings_url = reverse("admin:secret_santa_discordsettings_change", args=[DiscordSettings.singleton_instance_id])
+        test_url = reverse("admin:secret_santa_discordsettings_test_dm")
+        self.client.force_login(staff)
+        self.link(staff, 101)
+
+        with patch("secret_santa.discord.requests.post") as post:
+            self.assertNotContains(self.client.get(settings_url), "Send test DM")
+            self.assertEqual(self.client.post(test_url).status_code, 403)
+            staff.user_permissions.add(Permission.objects.get(
+                content_type__app_label="secret_santa", codename="change_discordsettings",
+            ))
+            session = self.client.session
+            session["hijack_history"] = [self.admin.pk]
+            session.save()
+            self.assertNotContains(self.client.get(settings_url), "Send test DM")
+            self.assertEqual(self.client.post(test_url).status_code, 403)
+            post.assert_not_called()
+
+    def test_test_dm_reports_missing_link_and_closed_dms(self):
+        test_url = reverse("admin:secret_santa_discordsettings_test_dm")
+        self.client.force_login(self.admin)
+        with patch("secret_santa.discord.requests.post", return_value=self.response({}, status=403)) as post:
+            self.assertContains(self.client.post(test_url, follow=True), "Link your Discord account")
+            post.assert_not_called()
+
+            self.link(self.admin, 101)
+            self.assertContains(self.client.post(test_url, follow=True), "Check that you share a server with the bot")
+            post.assert_called_once()
 
     def test_deadline_dispatch_uses_the_selected_guild_and_sends_each_name_once(self):
         self.link(self.first, 101)

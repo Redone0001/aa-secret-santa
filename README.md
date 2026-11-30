@@ -9,7 +9,7 @@ After the deadline, each participant can open **My Secret Santee** to see their 
 Install directly from GitHub in the same Python environment as Alliance Auth. On containerized installs, include the package in your custom Auth image so the web service, worker, and scheduler all have it.
 
 ```sh
-python -m pip install "aa-secret-santa[discord] @ git+https://github.com/Redone0001/aa-secret-santa.git@v0.2.2"
+python -m pip install "aa-secret-santa[discord] @ git+https://github.com/Redone0001/aa-secret-santa.git@v0.2.3"
 ```
 
 For an install without Discord Multiverse, omit `[discord]` from the package name in the command. Add the app and its Celery schedule to your Alliance Auth `local.py`.
@@ -40,6 +40,8 @@ python manage.py collectstatic --noinput
 
 Set up Discord Multiverse with `aadiscordmultiverse` in `INSTALLED_APPS`, a configured `DISCORD_BOT_TOKEN`, and a Discord server managed by Multiverse. After migrating, open **Django admin → Secret Santa → Discord settings**, choose the server, and save. Select **Disabled** to turn off assignment DMs. [Discord Multiverse setup](https://github.com/Solar-Helix-Independent-Transport/allianceauth-discord-multiverse)
 
+Use **Send test DM** on that page to check delivery to your own linked Discord account before the draw. The admin page reports whether Discord accepted the test message.
+
 The Celery schedule above queues DMs after the draw. The Multiverse bot sends each participant with a linked account on that server their recipient’s character name and a link to **My Secret Santee**, where they can read the wish. Pilots with closed DMs or without a linked account can still see their assignment in Auth. The worker retries temporary Discord errors and respects Discord rate limits.
 
 ## Upgrade
@@ -48,7 +50,7 @@ Run these commands in your existing Alliance Auth environment and project direct
 
 ```sh
 python -m pip install --upgrade --no-deps \
-  "aa-secret-santa @ git+https://github.com/Redone0001/aa-secret-santa.git@v0.2.2"
+  "aa-secret-santa @ git+https://github.com/Redone0001/aa-secret-santa.git@v0.2.3"
 python manage.py migrate secret_santa
 python manage.py collectstatic --noinput
 ```
