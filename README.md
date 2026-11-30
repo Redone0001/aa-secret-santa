@@ -1,6 +1,6 @@
 # New Eden Secret Santa
 
-A Christmas gift exchange plugin for Alliance Auth 5.6 and later in the 5.x series, featuring the Barghest in a holiday hangar. Managers open exchanges with a signup deadline in EVE time (UTC) and can include a gift budget or delivery instructions. Pilots join with their Alliance Auth main character and can edit their optional gift wish until signups close.
+A Christmas gift exchange plugin for Alliance Auth 5.6 and later in the 5.x series, set in a New Eden holiday hangar. Managers open exchanges with a signup deadline in EVE time (UTC) and can include a gift budget or delivery instructions. Pilots join with their Alliance Auth main character and can edit their optional gift wish until signups close.
 
 After the deadline, each participant can open **My Secret Santee** to see their recipient’s EVE character and gift wish. The draw assigns each pilot one distinct recipient and one gift giver. Exchanges with fewer than two signed-up pilots close without assignments.
 
@@ -9,7 +9,7 @@ After the deadline, each participant can open **My Secret Santee** to see their 
 Install directly from GitHub in the same Python environment as Alliance Auth. On containerized installs, include the package in your custom Auth image so the web service, worker, and scheduler all have it.
 
 ```sh
-python -m pip install "aa-secret-santa[discord] @ https://github.com/Redone0001/aa-secret-santa/archive/refs/tags/v0.2.0.zip"
+python -m pip install "aa-secret-santa[discord] @ https://github.com/Redone0001/aa-secret-santa/archive/refs/tags/v0.2.1.zip"
 ```
 
 For an install without Discord Multiverse, omit `[discord]` from the package name in the command. Add the app and its Celery schedule to your Alliance Auth `local.py`.
@@ -64,7 +64,7 @@ The Discord tests use real Multiverse account records with mocked HTTP responses
 
 ## Artwork
 
-The official Barghest render comes from the EVE Image Server. This material is used with limited permission of CCP Games. No official affiliation or endorsement by CCP Games is stated or implied. [Barghest render](https://images.evetech.net/types/33820/render?size=1024) · [EVE Image Server](https://developers.eveonline.com/docs/services/image-server/) · [CCP content terms](https://support.eveonline.com/hc/en-us/articles/8563917741084-EVE-Online-Content-Creation-Terms-of-Use)
+EVE character portraits come from the EVE Image Server. This material is used with limited permission of CCP Games. No official affiliation or endorsement by CCP Games is stated or implied. [EVE Image Server](https://developers.eveonline.com/docs/services/image-server/) · [CCP content terms](https://support.eveonline.com/hc/en-us/articles/8563917741084-EVE-Online-Content-Creation-Terms-of-Use)
 
 The hangar backdrop was created with built-in ImageGen and saved as `secret_santa/static/secret_santa/holiday-hangar.jpg`.
 

@@ -18,13 +18,10 @@
     {% with page_name=request.resolver_match.url_name %}
         <div class="ss-app" data-ss-clock="{{ server_time }}">
             <header class="ss-hero{% if page_name != 'index' %} ss-hero-compact{% endif %}">
-                <img class="ss-hero-ship" src="https://images.evetech.net/types/33820/render?size=1024"
-                     width="1024" height="1024" alt="" referrerpolicy="no-referrer">
                 <div class="ss-hero-copy">
                     <h1>{% block hero_title %}<span>New Eden</span> Secret Santa{% endblock %}</h1>
                     <p>{% block hero_description %}Exchange in-game gifts with your alliance this Christmas.{% endblock %}</p>
                 </div>
-                <small class="ss-hero-credit">Barghest render © CCP Games</small>
             </header>
 
             <nav class="ss-nav" aria-label="Secret Santa">
